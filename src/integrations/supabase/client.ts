@@ -44,9 +44,7 @@ function createSupabaseFetch(supabaseUrl: string, supabaseKey: string): typeof f
 }
 
 
-function createSupabaseClient() {
-  // Use import.meta.env for client-side (Vite build-time replacement)
-  // Fall back to process.env for SSR (server-side rendering)
+function resolveSupabaseEnv() {
   const SUPABASE_URL =
     import.meta.env['VITE_SUPABASE_URL'] ||
     (typeof process !== 'undefined' ? process.env['VITE_SUPABASE_URL'] || process.env['SUPABASE_URL'] : undefined);
@@ -55,6 +53,18 @@ function createSupabaseClient() {
     (typeof process !== 'undefined'
       ? process.env['VITE_SUPABASE_PUBLISHABLE_KEY'] || process.env['SUPABASE_PUBLISHABLE_KEY']
       : undefined);
+  return { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY };
+}
+
+export function isSupabaseConfigured(): boolean {
+  const { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } = resolveSupabaseEnv();
+  return Boolean(SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY);
+}
+
+function createSupabaseClient() {
+  // Use import.meta.env for client-side (Vite build-time replacement)
+  // Fall back to process.env for SSR (server-side rendering)
+  const { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } = resolveSupabaseEnv();
 
   if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
     const missing = [

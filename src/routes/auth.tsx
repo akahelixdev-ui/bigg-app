@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,9 +12,15 @@ const safePath = (r: unknown) =>
   typeof r === "string" && r.startsWith("/") && !r.startsWith("//") ? r : undefined;
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (s: Record<string, unknown>): { redirect?: string } => {
+  validateSearch: (
+    s: Record<string, unknown>,
+  ): { redirect?: string; mode?: "signin" | "signup" } => {
     const r = safePath(s["redirect"]);
-    return r ? { redirect: r } : {};
+    const m = s["mode"] === "signup" ? "signup" : s["mode"] === "signin" ? "signin" : undefined;
+    return {
+      ...(r ? { redirect: r } : {}),
+      ...(m ? { mode: m } : {}),
+    };
   },
   head: () => ({
     meta: [
@@ -42,16 +48,24 @@ const schema = z.object({
 });
 
 function AuthPage() {
-  const { redirect } = Route.useSearch();
+  const { redirect, mode: searchMode } = Route.useSearch();
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [mode, setMode] = useState<"signin" | "signup">(
+    searchMode === "signup" ? "signup" : "signin",
+  );
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [form, setForm] = useState({ email: "", password: "", fullName: "" });
   const dest = redirect ?? "/portal";
   const websiteHref = getWebsiteUrl("/");
+  const configured = isSupabaseConfigured();
 
   useEffect(() => {
+    if (searchMode) setMode(searchMode);
+  }, [searchMode]);
+
+  useEffect(() => {
+    if (!configured) return;
     const pending = sessionStorage.getItem("bigg-after-auth");
     supabase.auth.getUser().then(({ data }) => {
       if (data.user) {
@@ -59,10 +73,14 @@ function AuthPage() {
         window.location.assign(safePath(pending) ?? dest);
       }
     });
-  }, [dest]);
+  }, [dest, configured]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (!configured) {
+      toast.error("Authentication is not configured yet. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY.");
+      return;
+    }
     const parsed = schema.safeParse(form);
     if (!parsed.success) {
       toast.error(parsed.error.issues[0]?.message ?? "Check the form");
@@ -102,6 +120,10 @@ function AuthPage() {
   }
 
   async function googleSignIn() {
+    if (!configured) {
+      toast.error("Authentication is not configured yet. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY.");
+      return;
+    }
     sessionStorage.setItem("bigg-after-auth", dest);
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
@@ -143,6 +165,12 @@ function AuthPage() {
                   ? "Sign in to submit and track your research proposals."
                   : "Researchers need an account to submit proposals."}
               </p>
+              {!configured && (
+                <div role="alert" className="mt-6 rounded-md border border-warning/50 bg-warning/10 p-3 text-xs text-foreground">
+                  Supabase environment variables (<code>VITE_SUPABASE_URL</code> and{" "}
+                  <code>VITE_SUPABASE_PUBLISHABLE_KEY</code>) are not configured for this deployment yet.
+                </div>
+              )}
               <div className="mt-8 grid gap-2">
                 <button
                   type="button"
