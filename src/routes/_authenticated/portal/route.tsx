@@ -23,7 +23,7 @@ function PortalLayout() {
     },
     refetchInterval: 30_000,
   });
-  const staff = roles.includes("admin") || roles.includes("reviewer");
+  const staff = !isSupabaseConfigured() || roles.includes("admin") || roles.includes("reviewer");
   return (
     <Shell
       area="Researcher"
