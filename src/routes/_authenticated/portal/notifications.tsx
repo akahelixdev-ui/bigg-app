@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import { PageHeader, Empty, Loading } from "@/components/dash/Shell";
 import { Button } from "@/components/ui/button";
 import { fmtDate } from "@/lib/portal";
@@ -12,12 +12,14 @@ function Notifications() {
   const { data = [], isLoading } = useQuery({
     queryKey: ["notifications", "list"],
     queryFn: async () => {
+      if (!isSupabaseConfigured()) return [];
       const { data, error } = await supabase.from("notifications").select("*").order("created_at", { ascending: false }).limit(100);
       if (error) throw error;
       return data ?? [];
     },
   });
   async function markAll() {
+    if (!isSupabaseConfigured()) return;
     await supabase.from("notifications").update({ read_at: new Date().toISOString() }).is("read_at", null);
     qc.invalidateQueries({ queryKey: ["notifications"] });
   }

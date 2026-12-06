@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import { PageHeader, StatusBadge, Section, Loading } from "@/components/dash/Shell";
 import { ProposalDetails, DocumentList } from "@/components/dash/ProposalView";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ function Detail() {
   const { data, isLoading } = useQuery({
     queryKey: ["proposal", id],
     queryFn: async () => {
+      if (!isSupabaseConfigured()) return { p: null, docs: [] };
       const [p, d] = await Promise.all([
         supabase.from("proposals").select("*").eq("id", id).maybeSingle(),
         supabase.from("documents").select("*").eq("proposal_id", id).order("created_at"),

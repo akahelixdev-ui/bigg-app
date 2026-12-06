@@ -166,9 +166,11 @@ function AuthPage() {
                   : "Researchers need an account to submit proposals."}
               </p>
               {!configured && (
-                <div role="alert" className="mt-6 rounded-md border border-warning/50 bg-warning/10 p-3 text-xs text-foreground">
-                  Supabase environment variables (<code>VITE_SUPABASE_URL</code> and{" "}
-                  <code>VITE_SUPABASE_PUBLISHABLE_KEY</code>) are not configured for this deployment yet.
+                <div role="status" className="mt-6 rounded-md border border-border bg-secondary/60 p-3 text-xs text-muted-foreground">
+                  <p>Neon Auth integration is pending — all portal views are open for preview.</p>
+                  <Link to="/portal" className="mt-1.5 inline-block font-medium text-primary hover:underline">
+                    Open Research Portal →
+                  </Link>
                 </div>
               )}
               <div className="mt-8 grid gap-2">

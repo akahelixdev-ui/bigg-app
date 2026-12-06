@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Plus } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import { PageHeader, Section, StatusBadge, Empty, Loading } from "@/components/dash/Shell";
 import { Button } from "@/components/ui/button";
 import { fmtDate, useProfile } from "@/lib/portal";
@@ -13,6 +13,9 @@ function Overview() {
   const { data, isLoading } = useQuery({
     queryKey: ["portal-overview"],
     queryFn: async () => {
+      if (!isSupabaseConfigured()) {
+        return { proposals: [], projects: [], notifications: [] };
+      }
       const [p, pr, n] = await Promise.all([
         supabase.from("proposals").select("id, reference, title, status, updated_at, revision_note").order("updated_at", { ascending: false }),
         supabase.from("projects").select("id, title, status, progress, end_date").order("created_at", { ascending: false }),

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Check, CheckCircle2 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -109,6 +109,7 @@ function NewProposal() {
     queryKey: ["proposal-docs", id],
     enabled: !!id,
     queryFn: async () => {
+      if (!isSupabaseConfigured()) return [];
       const { data, error } = await supabase.from("documents").select("*").eq("proposal_id", id ?? "").order("created_at");
       if (error) throw error;
       return data ?? [];
@@ -121,6 +122,10 @@ function NewProposal() {
 
   async function save(nextStep = step, quiet = false): Promise<string | undefined> {
     if (!user) return;
+    if (!isSupabaseConfigured()) {
+      if (!quiet) toast.info("Preview mode — Neon database connection coming next");
+      return id ?? "preview-draft";
+    }
     setSaving(true);
     const payload = {
       applicant: form.applicant, affiliation: form.affiliation,
@@ -175,6 +180,10 @@ function NewProposal() {
     if (!agree) { setErrors(["Please confirm the declaration"]); return; }
     const pid = await save(step, true);
     if (!pid) return;
+    if (!isSupabaseConfigured()) {
+      setDone("BIGG-PREVIEW");
+      return;
+    }
     setSaving(true);
     const { error } = await supabase.rpc("submit_proposal", { _id: pid });
     setSaving(false);

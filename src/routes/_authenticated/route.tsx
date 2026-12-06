@@ -4,9 +4,8 @@ import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async ({ location }) => {
-    if (!isSupabaseConfigured()) {
-      throw redirect({ to: "/auth", search: { redirect: location.href } });
-    }
+    // Allow open access to portal views while migrating backend & auth to Neon.
+    if (!isSupabaseConfigured()) return;
     try {
       const { data } = await supabase.auth.getUser();
       if (!data.user) throw redirect({ to: "/auth", search: { redirect: location.href } });

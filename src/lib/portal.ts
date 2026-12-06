@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 
 export type ProposalStatus = Database["public"]["Enums"]["proposal_status"];
@@ -43,6 +43,9 @@ export function useUser() {
   return useQuery({
     queryKey: ["me"],
     queryFn: async () => {
+      if (!isSupabaseConfigured()) {
+        return { id: "preview-researcher", email: "researcher@bigg.org" };
+      }
       const { data } = await supabase.auth.getUser();
       return data.user;
     },
@@ -54,6 +57,7 @@ export function useRoles() {
   return useQuery({
     queryKey: ["my-roles"],
     queryFn: async () => {
+      if (!isSupabaseConfigured()) return [] as AppRole[];
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) return [] as AppRole[];
       const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", u.user.id);
@@ -68,6 +72,7 @@ export function useProfile() {
   return useQuery({
     queryKey: ["profile"],
     queryFn: async () => {
+      if (!isSupabaseConfigured()) return null;
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) return null;
       const { data, error } = await supabase.from("profiles").select("*").eq("id", u.user.id).maybeSingle();
@@ -81,6 +86,7 @@ export function useUnreadCount() {
   return useQuery({
     queryKey: ["notifications", "unread"],
     queryFn: async () => {
+      if (!isSupabaseConfigured()) return 0;
       const { count } = await supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null);
       return count ?? 0;
     },

@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Plus } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import { PageHeader, StatusBadge, Empty, Loading } from "@/components/dash/Shell";
 import { Button } from "@/components/ui/button";
 import { fmtDate, STATUS_LABEL, type ProposalStatus } from "@/lib/portal";
@@ -14,6 +14,7 @@ function Applications() {
   const { data = [], isLoading } = useQuery({
     queryKey: ["my-proposals"],
     queryFn: async () => {
+      if (!isSupabaseConfigured()) return [];
       const { data: u } = await supabase.auth.getUser();
       const { data, error } = await supabase.from("proposals").select("id, reference, title, category, status, submitted_at, updated_at")
         .eq("researcher_id", u.user?.id ?? "").order("updated_at", { ascending: false });

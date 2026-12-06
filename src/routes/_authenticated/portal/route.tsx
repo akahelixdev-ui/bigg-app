@@ -3,7 +3,7 @@ import { FileText, FolderKanban, Files, Home, Inbox, Bell, Settings, FilePlus2 }
 import { useQuery } from "@tanstack/react-query";
 import { Shell } from "@/components/dash/Shell";
 import { useRoles } from "@/lib/portal";
-import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/portal")({
   head: () => ({ meta: [{ title: "Researcher Portal — BIGG" }, { name: "robots", content: "noindex" }] }),
@@ -15,6 +15,7 @@ function PortalLayout() {
   const { data: unreadMsgs = 0 } = useQuery({
     queryKey: ["messages", "unread-researcher"],
     queryFn: async () => {
+      if (!isSupabaseConfigured()) return 0;
       const { data: u } = await supabase.auth.getUser();
       const { count } = await supabase.from("messages").select("id", { count: "exact", head: true })
         .eq("researcher_id", u.user?.id ?? "").eq("read_by_researcher", false).neq("sender_id", u.user?.id ?? "");

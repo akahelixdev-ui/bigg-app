@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import { PageHeader, Empty, Loading } from "@/components/dash/Shell";
 import { fmtDate } from "@/lib/portal";
 
@@ -10,6 +10,7 @@ function Projects() {
   const { data = [], isLoading } = useQuery({
     queryKey: ["my-projects"],
     queryFn: async () => {
+      if (!isSupabaseConfigured()) return [];
       const { data, error } = await supabase.from("projects").select("*").order("created_at", { ascending: false });
       if (error) throw error;
       return data ?? [];

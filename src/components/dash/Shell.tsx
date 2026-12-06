@@ -2,7 +2,7 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Bell, LogOut, Menu, X, type LucideIcon } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import { useProfile, useUnreadCount, useUser, STATUS_LABEL, STATUS_TONE, type ProposalStatus } from "@/lib/portal";
 import { getWebsiteUrl } from "@/lib/websiteLinks";
 import { cn } from "@/lib/utils";
@@ -23,7 +23,7 @@ export function Shell({ area, nav, notificationsTo, children, switchLink }: {
   async function signOut() {
     await qc.cancelQueries();
     qc.clear();
-    await supabase.auth.signOut();
+    if (isSupabaseConfigured()) await supabase.auth.signOut();
     navigate({ to: "/auth", replace: true });
   }
 
